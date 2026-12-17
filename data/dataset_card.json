@@ -1,0 +1,39 @@
+{
+  "project_id": "P001",
+  "project_title": "Molecular Boiling Point Regression",
+  "generated_at_utc": "2026-11-23T18:21:19.109378+00:00",
+  "seed": 1001,
+  "messiness_level": 1.0,
+  "datasets": [
+    "D1"
+  ],
+  "artifacts": [
+    {
+      "file": "d01_molecules_tabular.csv",
+      "rows": 5100,
+      "columns": [
+        "molecule_id",
+        "smiles",
+        "inchikey",
+        "molecular_weight",
+        "logp",
+        "topological_polar_surface_area",
+        "hydrogen_bond_donors",
+        "hydrogen_bond_acceptors",
+        "rotatable_bonds",
+        "aromatic_ring_count",
+        "partial_charge_summary",
+        "dipole_proxy",
+        "homo_lumo_proxy",
+        "boiling_point_c",
+        "melting_point_c",
+        "solubility_class",
+        "stability_class",
+        "toxicity_class",
+        "synthesis_difficulty_score",
+        "raw_lab_notes"
+      ],
+      "total_null_cells": 3774
+    }
+  ]
+}
