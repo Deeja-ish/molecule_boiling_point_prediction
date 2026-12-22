@@ -70,6 +70,28 @@ dummy_data = pd.DataFrame([
         "stability_class": "lwo",
         "toxicity_class": "IHGH",
     },
+
+    {
+        "molecular_id" : "MOL_0005",
+        "molecular_weight" : "67.98",
+        "logp" : 7.89,
+        "topological_polar_surface_area" : 10.78,
+        "boiling_point_c" : "5000",
+        "solubility_class" : "poorly_soluble",
+        "stability_class" : "low",
+        "toxicity_class" : "moderate"
+    },
+
+    {
+        "molecular_id" : "MOL_0005",
+        "molecular_weight" : "67.98",
+        "logp" : 7.89,
+        "topological_polar_surface_area" : 10.78,
+        "boiling_point_c" : "4000",
+        "solubility_class" : "poorly_soluble",
+        "stability_class" : "low",
+        "toxicity_class" : "moderate"
+    }
 ])
 
 

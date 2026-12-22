@@ -87,4 +87,4 @@ def convert_tpsa(data):
 # drop negetive high boiling_point_values
 def drop_invalid_targets(data):
     data = data.copy()
-    return data[(data['boiling_point_c'].notna()) & (data['boiling_point_c'] >= -273.15)].copy()
+    return data[(data['boiling_point_c'].notna()) & (data['boiling_point_c'] >= -273.15) & (data['boiling_point_c'] <= 1000)].copy()
