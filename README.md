@@ -1,59 +1,137 @@
-# P001  Molecular Boiling Point Regression
+# Molecular Boiling Point Regression
 
-## Project Overview
+A synthetic molecular machine-learning project that predicts a compound's boiling point from tabular molecular descriptors.
 
-- **Section**: A: Classical Supervised Learning
-- **Target Model Family**: Linear Regression, Ridge, Lasso, ElasticNet
-- **Recommended Backend**: FastAPI
-- **Synthetic Dataset(s)**: D1
-- **Goal**: Predict boiling point from molecular descriptors.
-- **Domain / Physical Chemistry Focus**: Structure-property relationships
+The project covers data inspection, cleaning, leakage-safe train/validation/test splitting, baseline and regularized linear models, hyperparameter selection, residual analysis, feature selection, and persistence of the final Lasso pipeline.
 
-## How to Generate the Dataset
+## Dataset
 
-From this project folder:
+- **Project ID:** P001
+- **Synthetic data:** 5,100 molecules
+- **Task:** Supervised regression
+- **Target:** `boiling_point_c`
+- **Raw data:** `data/d01_molecules_tabular.csv`
+- **Cleaned data:** `data/cleaned_molecules.csv`
+- **Dataset metadata:** `data/dataset_card.json`
+- **Data dictionary:** `docs/data_dictionary.md`
 
-```bash
-python generate_dataset.py
+The raw data includes missing values, duplicate molecule IDs, categorical misspellings, unit-bearing strings, negative TPSA values, and a small number of invalid target values.
+
+## Project Structure
+
+```text
+P001_molecular_boiling_point_regression/
+|-- data/
+|   |-- d01_molecules_tabular.csv
+|   |-- cleaned_molecules.csv
+|   `-- dataset_card.json
+|-- docs/
+|   `-- data_dictionary.md
+|-- models/
+|   `-- best_lasso_model.pkl
+|-- notebook/
+|   `-- boiling_point_regression.ipynb
+|-- src/
+|   `-- cleaning.py
+|-- tests/
+|   `-- test_cleaning.py
+`-- backend/
+    |-- main.py
+    |-- route.py
+    `-- schema.py
 ```
 
-### Optional CLI Arguments
+## Cleaning Pipeline
 
-```bash
-# Generate a larger dataset with heavier real-world corruption
-python generate_dataset.py --rows 10000 --messiness 1.5 --seed 2026
+The cleaning functions in `src/cleaning.py`:
 
-# Generate a clean benchmark version (messiness=0.0) to compare preprocessing impact
-python generate_dataset.py --messiness 0.0 --output-dir ./data_clean
+- Remove duplicate rows by `molecule_id`
+- Extract numeric values from unit-bearing molecular-weight and boiling-point strings
+- Convert boiling-point values above 500 to Celsius
+- Correct known misspellings in solubility, stability, and toxicity categories
+- Replace negative topological polar surface area values with `NaN`
+- Drop invalid boiling-point targets outside the valid range
+
+## Model Workflow
+
+The notebook uses molecule SMILES values as groups when splitting the data. This prevents records sharing the same molecular structure from appearing in multiple subsets.
+
+The split is 80% training, 10% validation, and 10% testing.
+
+Model candidates include:
+
+- Dummy regressor baseline
+- Linear regression
+- Lasso
+- Ridge
+- Elastic Net
+
+Numeric features are median-imputed and standardized. Categorical features are most-frequent-imputed and one-hot encoded. The Lasso model was tuned with cross-validation, then retrained on the combined training and validation sets before evaluation on the test set.
+
+### Reported Results
+
+The notebook output reports the following test results for the final Lasso model:
+
+| Metric | Value |
+|---|---:|
+| MAE | 26.58 |
+| MSE | 1841.85 |
+| RMSE | 42.92 |
+| R2 | 0.5996 |
+
+The tuned Lasso validation run used an alpha of 0.1 and reported validation RMSE of approximately 35.25, MAE of 23.22, and R2 of 0.7386.
+
+> Results can vary slightly if the notebook is rerun with a different data or library environment.
+
+## Setup
+
+Create and activate a virtual environment from the project directory:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 ```
 
-## Real-World Messiness Injected
+Install the main project dependencies:
 
-To prepare you for production ML and backend data validation, this generator intentionally injects:
+```powershell
+python -m pip install pandas numpy matplotlib seaborn scikit-learn joblib jupyter pytest fastapi
+```
 
-- Missing values (`NaN`) and non-standard string sentinels (`"N/A"`, `"?"`, `"--"`, `"pending"`).
-- Typographical errors, inconsistent casing, and leading/trailing whitespace in categorical fields.
-- Mixed-unit numeric strings (e.g., Kelvin mixed into Celsius, `atm` in `bar`, currency strings) where applicable.
-- Extreme/unphysical sensor or measurement outliers and near-duplicate records with measurement jitter.
-- Unstructured technician free-text remarks (`raw_lab_notes`), noisy timestamps, or visual blur/overexposure (for image datasets).
+## Run the Notebook
 
-## Leakage-Safe Splitting Strategy
+Open `notebook/boiling_point_regression.ipynb` in VS Code or Jupyter, set the notebook working directory to the project root if required, and run all cells.
 
-- **D1**: Group/Scaffold-aware split by `molecule_id` (after deduplicating near-duplicates) to prevent data leakage.
+The notebook:
 
-## Required Evaluation Metrics
+1. Loads the raw dataset
+2. Cleans and saves `data/cleaned_molecules.csv`
+3. Performs grouped train/validation/test splits
+4. Trains and compares models
+5. Tunes regularized models
+6. Evaluates the final Lasso model
+7. Saves `models/best_lasso_model.pkl`
 
-Report all relevant metrics before deploying your API:
+## Run Tests
 
-- **MAE, RMSE, R², MAPE (plus prediction interval coverage if modeling uncertainty)**
+```powershell
+pytest -q
+```
 
-## Standard Backend API Contract Checklist
+The cleaning tests verify duplicate removal, unit conversion, Kelvin conversion, category normalization, invalid TPSA handling, and invalid target removal.
 
-- `GET /health`  Service & model readiness check
-- `GET /model/card`  Model version, training metrics, input schema
-- `POST /predict` Single validated inference request
-- `POST /predict/batch`  Batch inference endpoint
-- `GET /dataset/info`  Active dataset version & schema from `dataset_card.json`
-- `POST /feedback`  Operator feedback logging for monitoring
-- `POST /train`  Protected retraining trigger
-- `GET /metrics`  Service & model telemetry
+## Reusing the Saved Model
+
+```python
+import joblib
+
+model = joblib.load("models/best_lasso_model.pkl")
+predictions = model.predict(your_feature_dataframe)
+```
+
+The input DataFrame must contain the feature columns used by the notebook, excluding `molecule_id`, `smiles`, `inchikey`, `raw_lab_notes`, `melting_point_c`, and `boiling_point_c`.
+
+## Backend Status
+
+The `backend/` directory is present for the planned FastAPI service, but `main.py`, `route.py`, and `schema.py` are currently placeholders. The repository does not yet expose prediction, health, dataset, training, feedback, or metrics endpoints.
